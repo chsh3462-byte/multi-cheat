@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {parseState} from '../lib/protocol.ts';
+const code=fs.readFileSync(new URL('../examples/game.js',import.meta.url),'utf8');
+function game(source=code){const c=vm.createContext({});vm.runInContext(source+';globalThis.api={reset,step}',c);c.api.reset();return c.api;}
+test('collecting a coin increases score and removes coin',()=>{const g=game();let s;for(let i=0;i<10;i++)s=g.step(1,0,1/30);assert.equal(s.score,10);assert.equal(s.coins.length,4)});
+test('wall collision loses HP and resets position',()=>{const g=game();for(let i=0;i<18;i++)g.step(1,0,1/30);let s;for(let i=0;i<5;i++)s=g.step(0,1,1/30);assert.equal(s.hp,2);assert.equal(s.player.x,48)});
+test('changing source speed changes movement',()=>{const a=game().step(1,0,1/30),b=game(code.replace('SPEED = 180','SPEED = 360')).step(1,0,1/30);assert.equal(b.player.x-48,2*(a.player.x-48))});
+test('diagonal movement normalized and reset restores state',()=>{const g=game();const s=g.step(1,1,1/30);assert.ok(Math.abs(Math.hypot(s.player.x-48,s.player.y-48)-6)<0.001);assert.equal(g.reset().score,0)});
+test('protocol rejects malformed and non-finite coordinates',()=>{assert.throws(()=>parseState({v:1}));const s=game().reset();assert.equal(parseState(JSON.stringify(s)).hp,3);assert.throws(()=>parseState({...s,player:{x:Infinity,y:0}}));assert.throws(()=>parseState({...s,walls:[[1,2]]}))});
