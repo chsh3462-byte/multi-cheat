@@ -4,11 +4,14 @@
 
 **실행 주소:** https://multi-cheat.chsh3462.chatgpt.site
 
+## IDE 화면
+파일 탐색기, 구문 강조 편집기, 터미널, 아이소메트릭 SF 게임 뷰, JSON 상태와 게임 루프 모니터를 한 화면에 배치했습니다. 기존 576×384 게임 좌표를 아이소메트릭으로 투영하며, 코인은 에너지 코어로 표시됩니다. 게임 규칙과 공유 방 프로토콜은 같습니다.
+
 ## 사용법
-1. JavaScript, Python, Java 중 언어를 선택하고 **실행**을 누릅니다.
+1. JavaScript, Python, Java 중 언어를 선택하고 **Run**을 누릅니다.
 2. 캔버스를 클릭하고 WASD/방향키 또는 화면 이동 버튼을 사용합니다.
 3. SPEED, POINTS, 벽 좌표 또는 step의 규칙을 수정하고 다시 실행합니다.
-4. 자동 반영을 켜면 마지막 수정 1.2초 후 재실행합니다.
+4. Real-time Play를 켜면 마지막 수정 1.2초 후 재실행합니다.
 5. **방 생성 / 입장**으로 방을 만든 다음 **방 공유**를 누릅니다. 참가자는 코드, 게임 상태, 로그를 받아봅니다.
 
 Python과 Java도 소스 코드를 실제 런타임에서 실행합니다. 미리 계산된 결과나 문법을 흉내 내는 변환기를 사용하지 않습니다.
@@ -92,6 +95,8 @@ app/globals.css              반응형 스튜디오 UI
 app/api/rooms/route.ts       방 생성/조회/저장/편집권 API
 lib/examples.ts             언어별 초기 코드
 lib/protocol.ts              상태 검증
+lib/render-scene.ts          아이소메트릭 SF Canvas 렌더러
+components/code-highlight.tsx 구문 강조
 public/runtime-worker.js    JavaScript / Pyodide Worker
 public/java-runtime.html    CheerpJ JVM / javac 브릿지
 examples/game.js             JavaScript 게임
