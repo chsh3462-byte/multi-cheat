@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Multi cheat collaboration / runtime protocol",
+  "$defs": {
+    "state": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "player",
+        "hp",
+        "score",
+        "speed",
+        "coins",
+        "walls"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "const": "state"
+        },
+        "player": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          }
+        },
+        "hp": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "sprite": {
+          "type": "string",
+          "pattern": "^(|assets/[a-zA-Z0-9][a-zA-Z0-9._-]{0,79})$"
+        },
+        "coins": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "walls": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        }
+      }
+    },
+    "presence": {
+      "type": "object",
+      "required": [
+        "name",
+        "file",
+        "line",
+        "column",
+        "scroll"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "file": {
+          "enum": [
+            "javascript",
+            "python",
+            "java"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40001
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40000
+        },
+        "scroll": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "restore",
+            "restored",
+            "state"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/state"
+            },
+            {
+              "type": "string",
+              "description": "Python/Java JSON-encoded state"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "room",
+        "peer",
+        "presence"
+      ],
+      "properties": {
+        "room": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        },
+        "peer": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "presence": {
+          "$ref": "#/$defs/presence"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "messageId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "dependentRequired": {
+        "message": [
+          "messageId"
+        ]
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "terminal",
+            "stdin"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "ok",
+        "path"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^assets/[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$"
+        }
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import math, json
 SPEED = 180
 POINTS = 10
+sprite = ""
 walls = [[160,80,32,160], [320,224,32,144], [448,64,32,128]]
 def reset():
     global x, y, score, hp, coins
@@ -11,7 +12,7 @@ def reset():
     return snapshot()
 def snapshot():
     return json.dumps(dict(v=1,type="state",player=dict(x=x,y=y),
-        score=score,hp=hp,coins=coins,walls=walls,speed=SPEED))
+        score=score,hp=hp,coins=coins,walls=walls,speed=SPEED,sprite=sprite))
 def step(dx, dy, dt):
     global x, y, hp, score, coins
     if hp <= 0 or not coins:
@@ -31,4 +32,13 @@ def step(dx, dy, dt):
         else:
             remaining.append([a,b])
     coins = remaining
+    return snapshot()
+
+def restore(value):
+    global x,y,score,hp,SPEED,coins,walls,sprite
+    s=json.loads(value) if isinstance(value,str) else value
+    sprite=s.get("sprite","")
+    x,y=s["player"]["x"],s["player"]["y"]
+    score,hp,SPEED=s["score"],s["hp"],s["speed"]
+    coins,walls=s["coins"],s["walls"]
     return snapshot()

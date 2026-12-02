@@ -1,23 +1,28 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Java runtime</title></head><body>
 <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
 <script>
-let Game;
+let Game,queue=Promise.resolve();
 const send=(type,value)=>parent.postMessage({multiCheat:true,type,value},'*');
-addEventListener('message',async({data:d,source})=>{
+addEventListener('message',({data:d,source})=>{
  if(source!==parent||!d.multiCheat)return;
+ queue=queue.then(async()=>{
  try{
  if(d.type==='start'){
  send('log','Java JVM을 불러오는 중… 처음에는 시간이 걸립니다.');
  await cheerpjInit({version:21,status:'none'});
  cheerpOSAddStringFile('/str/Game.java',d.code);
+ const entries=Object.entries(d.assets||{}).map(([k,v])=>'m.put('+JSON.stringify(k)+','+JSON.stringify(v)+');').join('');
+ cheerpOSAddStringFile('/str/Assets.java','public class Assets { public static String url(String path){java.util.Map<String,String> m=new java.util.HashMap<>();'+entries+'if(!m.containsKey(path))throw new IllegalArgumentException(path);return m.get(path);} }');
  send('log','javac: Game.java 컴파일 중');
- const exit=await cheerpjRunMain('com.sun.tools.javac.Main','/app/','-d','/files/','/str/Game.java');
+ const exit=await cheerpjRunMain('com.sun.tools.javac.Main','/app/','-d','/files/','/str/Game.java','/str/Assets.java');
  if(exit!==0)throw Error('Java 컴파일 실패. 클래스 이름 Game과 문법을 확인하세요. 코드: '+exit);
  const lib=await cheerpjRunLibrary('/files/');
  Game=await lib.Game;
  send('state',await Game.reset());send('ready',true);
  }else if(d.type==='input'&&Game)send('state',await Game.step(d.dx,d.dy,d.dt));
- }catch(e){send('error',String(e?.stack||e));}
-});
+ else if(d.type==='restore')send('restored',await Game.restore(JSON.stringify(d.value)));
+ else if(d.type==='terminal'){send('log',await Game.onTerminal(d.value));send('state',await Game.snapshot());send('command-done',true)}
+ }catch(e){send(d.type==='restore'||d.type==='terminal'?'command-error':'error',String(e?.stack||e));}
+});});
 send('loaded',true);
 </script></body></html>

@@ -1,7 +1,8 @@
 import type {GameState} from './protocol';
 type Point=[number,number];
+const spriteImages=new Map<string,HTMLImageElement>();
 const backgrounds=new WeakMap<HTMLCanvasElement,HTMLCanvasElement>();
-export function renderScene(canvas:HTMLCanvasElement,state:GameState,time=0){
+export function renderScene(canvas:HTMLCanvasElement,state:GameState,time=0,assets:{name:string;url:string}[]=[]){
  const context=canvas.getContext('2d');if(!context)return;const c:CanvasRenderingContext2D=context;
  const W=900,H=560,dpr=Math.min(window.devicePixelRatio||1,2);
  if(canvas.width!==W*dpr||canvas.height!==H*dpr){canvas.width=W*dpr;canvas.height=H*dpr;backgrounds.delete(canvas)}
@@ -80,6 +81,7 @@ export function renderScene(canvas:HTMLCanvasElement,state:GameState,time=0){
  const p=project(state.player.x,state.player.y),[px,py]=p;
  c.fillStyle='#030b1899';c.beginPath();c.ellipse(px,py+2,17,8,0,0,Math.PI*2);c.fill();
  c.strokeStyle='#63d7ff99';c.lineWidth=1.4;c.beginPath();c.ellipse(px,py+2,20,9,0,0,Math.PI*2);c.stroke();
+ const asset=assets.find(a=>'assets/'+a.name===state.sprite);if(asset){let img=spriteImages.get(asset.url);if(!img){img=new Image();img.src=asset.url;spriteImages.set(asset.url,img)}if(img.complete&&img.naturalWidth){c.drawImage(img,px-24,py-48,48,48);return}}
  // Small armored explorer: boots, suit, shoulder plates and glass helmet.
  polygon([[px-9,py-11],[px-2,py-10],[px-3,py+1],[px-12,py+2]],'#6398b3','#132839');
  polygon([[px+2,py-10],[px+9,py-10],[px+12,py],[px+3,py+2]],'#477890','#122638');

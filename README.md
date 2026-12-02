@@ -158,3 +158,9 @@ CI는 npm ci, 타입 검사, 게임 테스트, 프로덕션 빌드를 수행합�
 - [CheerpJ 문서](https://cheerpj.com/docs/overview)
 - [CheerpJ 라이선스](https://cheerpj.com/docs/licensing): 개인/교육용 등 Community 조건. 상업 조직 배포는 해당 조건을 확인하세요. Built with CheerpJ.
 - React, Vinext, Cloudflare Workers/D1, lucide-react. 각 의존성의 라이선스를 따릅니다.
+
+## Collaboration & Game Dev Tools 업그레이드
+
+[새 아키텍처, UI 와이어프레임, 모듈별 코드, API/이벤트 규격 및 실행 가이드](docs/UPGRADE.md) · [JSON Schema](docs/events.schema.json)
+
+원격 커서·팔로우·채팅·R2 에셋 관리·양방향 인스펙터·10초 되감기·대화형 터미널·pip/npm 관리가 추가되었습니다. 방의 코드 쓰기는 기존 단일 진행자 권한을 유지합니다. 음성은 확장 인터페이스와 준비 UI만 포함합니다.

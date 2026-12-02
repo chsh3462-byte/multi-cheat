@@ -14,6 +14,7 @@ if(!/^[a-f0-9-]{36}$/.test(b.client||''))return reply({error:'잘못된 client'}
 const now=Date.now();
 if(b.action==='create'||b.action==='save'){
  const p=b.payload;
+ if(p?.dependencies!==undefined&&(!Array.isArray(p.dependencies)||p.dependencies.length>30||!p.dependencies.every((d:any)=>d&&['pip','npm'].includes(d.kind)&&typeof d.name==='string'&&/^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(d.name)&&typeof d.version==='string'&&/^[0-9a-zA-Z.+_-]{1,60}$/.test(d.version))))return reply({error:'패키지 데이터 오류'},400);
  if(!p||!['javascript','python','java'].includes(p.language)||!p.files||!['javascript','python','java'].every(k=>typeof p.files[k]==='string'&&p.files[k].length<=40000)||!Array.isArray(p.logs)||p.logs.length>100||!p.logs.every((l:any)=>l&&typeof l.time==='string'&&typeof l.message==='string'&&l.message.length<=2000&&['info','success','error'].includes(l.kind))||!['ready','loading','running','paused','error'].includes(p.status))return reply({error:'잘못된 방 데이터'},400);
  try{parseState(p.state)}catch{return reply({error:'잘못된 게임 상태'},400)}
 }
