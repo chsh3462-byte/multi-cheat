@@ -1,3 +1,4 @@
+import {validPath} from '../../../lib/project';
 import {env} from 'cloudflare:workers';
 const reply=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(req:Request){
@@ -6,7 +7,7 @@ export async function POST(req:Request){
  if(!/^[a-f0-9]{24}$/.test(b.room||'')||!/^[a-f0-9-]{36}$/.test(b.peer||''))return reply({error:'방/참가자 오류'},400);
  if(!await env.DB!.prepare('SELECT id FROM rooms WHERE id=?').bind(b.room).first())return reply({error:'방 없음'},404);
  const now=Date.now(),p=b.presence;
- if(!p||typeof p.name!=='string'||p.name.length>24||!['javascript','python','java'].includes(p.file)||![p.line,p.column,p.scroll].every(Number.isFinite)||!Number.isInteger(p.line)||!Number.isInteger(p.column)||p.line<1||p.line>40001||p.column<0||p.column>40000||p.scroll<0||p.scroll>1000000)return reply({error:'커서 오류'},400);
+ if(!p||typeof p.name!=='string'||p.name.length>24||(!['javascript','python','java'].includes(p.file)&&!(typeof p.file==='string'&&validPath(p.file)))||![p.line,p.column,p.scroll].every(Number.isFinite)||!Number.isInteger(p.line)||!Number.isInteger(p.column)||p.line<1||p.line>40001||p.column<0||p.column>40000||p.scroll<0||p.scroll>1000000)return reply({error:'커서 오류'},400);
  await env.DB!.prepare('INSERT INTO presence (id,room,payload,updated) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,updated=excluded.updated,room=excluded.room').bind(b.peer,b.room,JSON.stringify(p),now).run();
  if(b.message!==undefined){
  if(typeof b.message!=='string'||!b.message.trim()||b.message.length>1000||!/^[a-f0-9-]{36}$/.test(b.messageId||''))return reply({error:'메시지 오류'},400);

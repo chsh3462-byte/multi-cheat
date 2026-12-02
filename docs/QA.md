@@ -1,4 +1,15 @@
-# 검증 기록 · 2026-12-01
+# 검증 기록 · 2026-12-02
+
+- TypeScript 검사 및 14개 자동 테스트 통과: 이동/충돌/점수, 복원, 시드 재현, 마우스 입력, JS 보조 모듈, GitHub 원격 변경 거부 및 non-force 커밋.
+- 로컬 API 3종 통합 테스트 통과: 방 격리/CAS/lease, 협업 위치/채팅, 에셋 업로드/다운로드/삭제, 체크포인트 코드·시드·상태 복원 및 권한 전환.
+- 브라우저 Python: starter_1.py에서 settings.py를 import하고 SPEED=260이 게임 상태에 반영됨.
+- 브라우저 Java: GameStarter1.java 진입점 javac 컴파일/실행, 인스펙터 x=120 변경, 슬롯 1 롤백 후 x=48 복원 및 paused 상태 확인.
+- GitHub UI: 공개 저장소 examples 폴더 3개 파일 불러오기, 창을 닫고 다시 열어 SHA/연결 유지 확인.
+- GitHub 커밋 API 흐름은 mock 단위 테스트로 검증. 개인 토큰을 사용하는 UI 커밋은 자동 검증하지 않음.
+- 협업은 1초 폴링과 단일 진행자 lease. 자유 동시 타이핑 CRDT와 WebRTC 음성 통화는 구현 범위에 포함되지 않음.
+
+## 이전 버전 검증
+
 
 로컬 Windows / Chromium 인앱 브라우저에서 검증했습니다.
 

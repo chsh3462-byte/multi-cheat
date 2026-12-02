@@ -1,25 +1,31 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Java runtime</title></head><body>
 <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
 <script>
-let Game,queue=Promise.resolve();
+let Game,hasInput=false,started=0,queue=Promise.resolve();
 const send=(type,value)=>parent.postMessage({multiCheat:true,type,value},'*');
 addEventListener('message',({data:d,source})=>{
  if(source!==parent||!d.multiCheat)return;
  queue=queue.then(async()=>{
  try{
  if(d.type==='start'){
+ started=performance.now();
  send('log','Java JVM을 불러오는 중… 처음에는 시간이 걸립니다.');
  await cheerpjInit({version:21,status:'none'});
- cheerpOSAddStringFile('/str/Game.java',d.code);
+ const sources=Object.entries(d.files||{'Game.java':d.code}).filter(([p])=>p.endsWith('.java'));
+ const names=sources.map(([p])=>p.split('/').pop());if(new Set(names).size!==names.length||names.includes('Assets.java'))throw Error('Java 파일 이름은 서로 달라야 하며 Assets.java는 예약된 이름입니다.');
+ const sourcePaths=[];for(const [p,s]of sources){const dest='/str/'+p.split('/').pop();cheerpOSAddStringFile(dest,s);sourcePaths.push(dest)}
  const entries=Object.entries(d.assets||{}).map(([k,v])=>'m.put('+JSON.stringify(k)+','+JSON.stringify(v)+');').join('');
  cheerpOSAddStringFile('/str/Assets.java','public class Assets { public static String url(String path){java.util.Map<String,String> m=new java.util.HashMap<>();'+entries+'if(!m.containsKey(path))throw new IllegalArgumentException(path);return m.get(path);} }');
- send('log','javac: Game.java 컴파일 중');
- const exit=await cheerpjRunMain('com.sun.tools.javac.Main','/app/','-d','/files/','/str/Game.java','/str/Assets.java');
- if(exit!==0)throw Error('Java 컴파일 실패. 클래스 이름 Game과 문법을 확인하세요. 코드: '+exit);
+ send('log','javac: '+(d.entry||'Game.java')+' 컴파일 중');
+ const exit=await cheerpjRunMain('com.sun.tools.javac.Main','/app/','-d','/files/',...sourcePaths,'/str/Assets.java');
+ if(exit!==0)throw Error('Java 컴파일 실패. 진입점 파일과 public 클래스 이름, 문법을 확인하세요. 코드: '+exit);
  const lib=await cheerpjRunLibrary('/files/');
- Game=await lib.Game;
+ const entry=d.entry||'Game.java';const pkg=(d.code.match(/package\s+([\w.]+)\s*;/)||[])[1];const name=(pkg?pkg+'.':'')+entry.split('/').pop().replace(/\.java$/,'');
+ Game=await lib[name];
+ try{await Game.setSeed(d.seed??42)}catch{}
+ try{await Game.onInput('{}');hasInput=true}catch{}
  send('state',await Game.reset());send('ready',true);
- }else if(d.type==='input'&&Game)send('state',await Game.step(d.dx,d.dy,d.dt));
+ }else if(d.type==='input'&&Game){const t=performance.now();if(hasInput)await Game.onInput(JSON.stringify(d));send('state',await Game.step(d.dx,d.dy,d.dt));send('metrics',{tickMs:performance.now()-t,uptimeMs:performance.now()-started,heapBytes:null})}
  else if(d.type==='restore')send('restored',await Game.restore(JSON.stringify(d.value)));
  else if(d.type==='terminal'){send('log',await Game.onTerminal(d.value));send('state',await Game.snapshot());send('command-done',true)}
  }catch(e){send(d.type==='restore'||d.type==='terminal'?'command-error':'error',String(e?.stack||e));}

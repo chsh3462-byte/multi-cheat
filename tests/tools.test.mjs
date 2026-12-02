@@ -15,7 +15,7 @@ test('restore replaces runtime position, speed, coins, walls and appearance; nex
  assert.equal(c.api.step(0,0,.01).score,0);
 });
 test('worker serializes terminal, restore, and input against the actual code closure',async()=>{
- const events=[],c=vm.createContext({postMessage:e=>events.push(e),console,fetch,URL});
+ const events=[],c=vm.createContext({postMessage:e=>events.push(e),console,fetch,URL,performance});
  vm.runInContext(fs.readFileSync(new URL('../public/runtime-worker.js',import.meta.url),'utf8'),c);
  async function send(data){c.onmessage({data});await vm.runInContext('queue',c);}
  await send({type:'start',language:'javascript',code:source});
@@ -29,7 +29,7 @@ test('worker serializes terminal, restore, and input against the actual code clo
  await send({type:'terminal',value:'throw new Error("test")'});
  assert.equal(events.at(-1).type,'command-error');
  await send({type:'input',dx:0,dy:0,dt:.01});
- assert.equal(events.at(-1).type,'state');
+ assert.equal(events.filter(e=>e.type==='state').at(-1).value.player.x,48);
 });
 test('asset paths cannot escape the room asset namespace',()=>{
  const c=vm.createContext({});vm.runInContext(source+';globalThis.s=reset()',c);

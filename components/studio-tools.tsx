@@ -2,13 +2,13 @@
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import type {Language} from '../lib/examples';
 import type {GameState} from '../lib/protocol';
-export type Peer={id:string;name:string;file:Language;line:number;column:number;scroll:number};
+export type Peer={id:string;name:string;file:string;line:number;column:number;scroll:number};
 export type Asset={name:string;url:string;type:string;size:number};
 export type Dependency={kind:'pip'|'npm';name:string;version:string};
 const palette=['#8bd6ff','#be9aff','#f1b372','#86d7ac','#ed93c0','#e2d777'];
 export const peerColor=(id:string)=>'hsl('+((parseInt(id.replaceAll('-','').slice(0,8),16)||0)/4294967296*360)+' 68% 75%)';
 const checked=async(r:Response)=>{const d:any=await r.json();if(!r.ok)throw Error(d.error||'요청 실패');return d};
-export function useCollaboration(room:string,language:Language,editor:RefObject<HTMLTextAreaElement|null>,setLanguage:(l:Language)=>void){
+export function useCollaboration(room:string,language:string,editor:RefObject<HTMLTextAreaElement|null>,setLanguage:(l:string)=>void){
  const [peers,setPeers]=useState<Peer[]>([]),[messages,setMessages]=useState<any[]>([]),[follow,setFollow]=useState(''),[name,setName]=useState(''),[error,setError]=useState('');
  const peer=useRef(''),current=useRef({room,language,name}),pos=useRef({line:1,column:0,scroll:0}),flight=useRef(false);
  current.current={room,language,name};
@@ -27,7 +27,7 @@ export function useCollaboration(room:string,language:Language,editor:RefObject<
  return {peers:peers.filter(p=>p.id!==peer.current),messages,follow,setFollow,name,rename,cursor,send:sync,error};
 }
 export function Collaborators({collab:c}:any){return <div className="collaborators"><input aria-label="내 표시 이름" title="내 표시 이름" value={c.name} maxLength={24} onChange={e=>c.rename(e.target.value)}/>{c.peers.map((p:Peer)=><button key={p.id} className={'peer-avatar '+(c.follow===p.id?'following':'')} style={{borderColor:peerColor(p.id),color:peerColor(p.id)}} title={p.name+' · '+p.file+':'+p.line+' · 클릭하여 팔로우'} aria-label={p.name+' 팔로우'} onClick={()=>c.setFollow(c.follow===p.id?'':p.id)}>{p.name.slice(0,2)}</button>)}{c.follow&&<button onClick={()=>c.setFollow('')}>팔로우 해제</button>}</div>}
-export function RemoteCursors({peers,file,editor}:{peers:Peer[];file:Language;editor:RefObject<HTMLTextAreaElement|null>}){
+export function RemoteCursors({peers,file,editor}:{peers:Peer[];file:string;editor:RefObject<HTMLTextAreaElement|null>}){
  const [scroll,setScroll]=useState({top:0,left:0}),[metric,setMetric]=useState({line:24,char:7.8,pad:10});
  useEffect(()=>{const el=editor.current;if(!el)return;const f=()=>{setScroll({top:el.scrollTop,left:el.scrollLeft});const s=getComputedStyle(el);setMetric({line:parseFloat(s.lineHeight)||24,char:parseFloat(s.fontSize)*.6,pad:parseFloat(s.paddingTop)||10})};f();el.addEventListener('scroll',f);window.addEventListener('resize',f);return()=>{el.removeEventListener('scroll',f);window.removeEventListener('resize',f)}},[]);
  return <div className="remote-cursors" aria-label="협업자 커서">{peers.filter(p=>p.file===file).map(p=><span key={p.id} className="remote-caret" style={{top:metric.pad+(p.line-1)*metric.line-scroll.top,left:10+p.column*metric.char-scroll.left,borderColor:peerColor(p.id)}}><b style={{background:peerColor(p.id)}}>{p.name} · {p.line}</b></span>)}</div>
@@ -55,7 +55,7 @@ function NumberField({label,value,disabled,onChange}:{label:string;value:number;
 }
 export function Inspector({state:s,disabled,apply}:{state:GameState;disabled:boolean;apply:(s:GameState)=>void}){
  const field=(label:string,value:number,f:(n:GameState,v:number)=>void)=><NumberField key={label} label={label} value={value} disabled={disabled} onChange={v=>{const n=structuredClone(s);f(n,v);apply(n)}}/>;
- return <div className="inspector-tree"><small>값 편집 후 Enter · 게임이 일시 정지됩니다.</small><details open><summary>◈ player</summary>{field('x',s.player.x,(n,v)=>n.player.x=v)}{field('y',s.player.y,(n,v)=>n.player.y=v)}{field('hp',s.hp,(n,v)=>n.hp=v)}{field('speed',s.speed,(n,v)=>n.speed=v)}</details>{field('score',s.score,(n,v)=>n.score=v)}<details><summary>◇ coins [{s.coins.length}]</summary>{s.coins.map((c,i)=><details key={i}><summary>coin {i}</summary>{c.map((v,j)=>field('coin '+i+' '+['x','y'][j],v,(n,x)=>n.coins[i][j]=x))}</details>)}</details><details><summary>▣ walls [{s.walls.length}]</summary>{s.walls.map((c,i)=><details key={i}><summary>wall {i}</summary>{c.map((v,j)=>field('wall '+i+' '+['x','y','width','height'][j],v,(n,x)=>n.walls[i][j]=x))}</details>)}</details></div>
+ return <div className="inspector-tree"><small>값 편집 후 Enter · 게임이 일시 정지됩니다.</small><details open><summary>◈ player</summary>{field('x',s.player.x,(n,v)=>n.player.x=v)}{field('y',s.player.y,(n,v)=>n.player.y=v)}{field('hp',s.hp,(n,v)=>n.hp=v)}{field('speed',s.speed,(n,v)=>n.speed=v)}</details>{field('score',s.score,(n,v)=>n.score=v)}<details><summary>entities [{s.entities?.length||0}]</summary>{s.entities?.map((e,i)=><details key={e.id}><summary>{e.id} · {e.kind}</summary>{(["x","y","hp","width","height","radius"] as const).filter(k=>typeof e[k]==="number").map(k=>field(e.id+" "+k,e[k] as number,(n,v)=>{(n.entities![i] as any)[k]=v}))}</details>)}</details><details><summary>◇ coins [{s.coins.length}]</summary>{s.coins.map((c,i)=><details key={i}><summary>coin {i}</summary>{c.map((v,j)=>field('coin '+i+' '+['x','y'][j],v,(n,x)=>n.coins[i][j]=x))}</details>)}</details><details><summary>▣ walls [{s.walls.length}]</summary>{s.walls.map((c,i)=><details key={i}><summary>wall {i}</summary>{c.map((v,j)=>field('wall '+i+' '+['x','y','width','height'][j],v,(n,x)=>n.walls[i][j]=x))}</details>)}</details></div>
 }
 export function Packages({items,onChange}:{items:Dependency[];onChange:(v:Dependency[])=>void}){
  const [kind,setKind]=useState<'pip'|'npm'>('pip'),[query,setQuery]=useState(''),[result,setResult]=useState<Dependency|null>(null),[status,setStatus]=useState('');

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';import {examples} from '../lib/examples.ts';import {initialState} from '../lib/protocol.ts';import {defaultProject} from '../lib/project.ts';
+const base=process.env.TEST_URL||'http://127.0.0.1:5173';const post=(p,b)=>fetch(base+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const client=crypto.randomUUID(),other=crypto.randomUUID(),payload={files:examples,project:{...defaultProject,extra:{'helper.py':'SPEED=240'}},language:'python',state:initialState,logs:[],status:'ready'};
+const a=await(await post('/api/rooms',{action:'create',client,payload})).json(),b=await(await post('/api/rooms',{action:'create',client,payload})).json();
+assert.equal((await post('/api/checkpoints',{room:a.id,client,slot:1,payload})).status,200);
+const saved=await(await fetch(base+'/api/checkpoints?room='+a.id+'&slot=1')).json();assert.equal(saved.payload.project.extra['helper.py'],'SPEED=240');assert.equal(saved.payload.project.seed,42);
+assert.equal((await fetch(base+'/api/checkpoints?room='+b.id+'&slot=1')).status,404);
+assert.equal((await post('/api/checkpoints',{room:a.id,client:other,slot:1,payload})).status,403);
+assert.equal((await post('/api/rooms',{id:a.id,client:other,action:'claim'})).status,409);
+assert.equal((await post('/api/rooms',{id:a.id,client,action:'release'})).status,200);
+assert.equal((await post('/api/rooms',{id:a.id,client:other,action:'claim'})).status,200);
+assert.equal((await post('/api/checkpoints',{room:a.id,client,slot:2,payload})).status,403);
+assert.equal((await post('/api/rooms',{action:'create',client,payload:{...payload,project:{...defaultProject,extra:{'../unsafe.py':'x'}}}})).status,400);
+console.log('PASS: checkpoint code/state/seed roundtrip, isolation, permissions, lease release/claim, project validation');

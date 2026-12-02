@@ -1,5 +1,8 @@
 # multi cheat
 
+현재 버전: [워크스페이스 전체 명세와 실행 방법](docs/WORKSPACE.md) — 실제 다중 파일, 진입점, 역할, 체크포인트, 상태 기반 2D 뷰어, 히트박스, 성능/시드 및 GitHub 연동.
+
+
 코드를 작성하면서 바로 옆에서 게임을 플레이하는 멀티 언어 코딩 스튜디오.
 
 **실행 주소:** https://multi-cheat.chsh3462.chatgpt.site

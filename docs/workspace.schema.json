@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "multi cheat workspace extensions",
+  "$defs": {
+    "project": {
+      "type": "object",
+      "required": [
+        "extra",
+        "entries",
+        "seed"
+      ],
+      "properties": {
+        "extra": {
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 40000
+          }
+        },
+        "entries": {
+          "type": "object",
+          "required": [
+            "javascript",
+            "python",
+            "java"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "type",
+        "dx",
+        "dy",
+        "dt"
+      ],
+      "properties": {
+        "type": {
+          "const": "input"
+        },
+        "dx": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "dt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mouse": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "down"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "down": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "circle",
+            "rect"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "number"
+        },
+        "hp": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      }
+    }
+  }
+}
