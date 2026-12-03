@@ -1153,6 +1153,20 @@ export const messages:Record<string,Record<Locale,string>>={
     "en": "WORKSPACE UI",
     "zh-CN": "工作区 UI",
     "ja": "ワークスペース UI"
-  }
+  },
+  "MC-로 시작하는 방 코드를 확인하세요.": {"ko":"MC-로 시작하는 방 코드를 확인하세요.","en":"Check the room code starting with MC-.","zh-CN":"请检查以 MC- 开头的房间代码。","ja":"MC- で始まるルームコードを確認してください。"},
+  "방을 찾을 수 없습니다. 만든 사람에게 방 코드를 다시 확인하세요.": {"ko":"방을 찾을 수 없습니다. 만든 사람에게 방 코드를 다시 확인하세요.","en":"Room not found. Check the code with the host.","zh-CN":"找不到房间，请向创建者确认代码。","ja":"ルームが見つかりません。作成者にコードを確認してください。"},
+  "서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.": {"ko":"서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.","en":"Could not reach the server. Try again shortly.","zh-CN":"无法连接服务器，请稍后重试。","ja":"接続できません。しばらくしてから再試行してください。"},
+  "방 저장 한도에 도달했습니다. 코드를 복사해 보관하세요.": {"ko":"방 저장 한도에 도달했습니다. 코드를 복사해 보관하세요.","en":"Room storage is full. Copy your code to keep it.","zh-CN":"房间存储已满，请复制代码保存。","ja":"容量が上限に達しました。コードをコピーして保存してください。"},
+  "저장 중": {"ko":"저장 중","en":"Saving","zh-CN":"保存中","ja":"保存中"},
+  "동기화됨": {"ko":"동기화됨","en":"Synced","zh-CN":"已同步","ja":"同期済み"},
+  "연결 재시도 중": {"ko":"연결 재시도 중","en":"Reconnecting","zh-CN":"正在重新连接","ja":"再接続中"},
+  "연결 중": {"ko":"연결 중","en":"Connecting","zh-CN":"连接中","ja":"接続中"},
+  "저장이 끝난 뒤 이동하세요.": {"ko":"저장이 끝난 뒤 이동하세요.","en":"Wait for edits to sync before leaving.","zh-CN":"请等到保存完成后再离开。","ja":"保存完了後に移動してください。"},
+  "공동 편집": {"ko":"공동 편집","en":"Shared editing","zh-CN":"共同编辑","ja":"共同編集"},
+  "공유받은 방 코드를 입력하세요.": {"ko":"공유받은 방 코드를 입력하세요.","en":"Enter the code from the host.","zh-CN":"输入创建者分享的房间代码。","ja":"共有されたルームコードを入力してください。"},
+  "협업 방에서는 코드를 함께 편집합니다. 개인 방은 이 브라우저에서 열립니다.": {"ko":"협업 방에서는 코드를 함께 편집합니다. 개인 방은 이 브라우저에서 열립니다.","en":"Edit together in a shared room. Personal rooms open in this browser.","zh-CN":"协作房间支持共同编辑。个人房间在此浏览器中打开。","ja":"共同ルームではコードを一緒に編集できます。個人ルームはこのブラウザー内で開きます。"},
+  "방 코드를 공유하고 같은 파일을 열어 함께 편집하세요.": {"ko":"방 코드를 공유하고 같은 파일을 열어 함께 편집하세요.","en":"Share the room code and open the same file to edit together.","zh-CN":"分享房间代码，打开同一文件一起编辑。","ja":"ルームコードを共有し、同じファイルを開いて共同編集できます。"},
+  "코드 실행 대기 중 · 실행 엔진이 연결되어 있지 않습니다.": {"ko":"코드 실행 대기 중 · 실행 엔진이 연결되어 있지 않습니다.","en":"Code execution is waiting for a runtime.","zh-CN":"代码执行引擎尚未连接。","ja":"実行エンジンは未接続です。"}
 };
 export function translate(text:string,locale:Locale){const key=text.trim();const value=messages[key]?.[locale];if(value)return text.replace(key,value);if(key.startsWith('복사할 방 코드:'))return ({ko:'복사할 방 코드:',en:'Room code to copy:',ja:'コピーするルームコード:', 'zh-CN':'要复制的房间代码:'}[locale])+key.slice('복사할 방 코드:'.length);return text;}
