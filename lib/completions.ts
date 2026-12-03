@@ -47,7 +47,7 @@ export function complete(file:string, text:string, start:number, end:number) {
   const match=templates[file.split('.').pop() ?? '']?.find(([trigger])=>trigger.startsWith(prefix));
   if (!match) return null;
   const indent=before.slice(before.lastIndexOf('\n')+1).match(/^\s*/)?.[0] ?? '';
-  const template=file.endsWith('.java')&&match[0]==='main'?match[1].replace('class Main','class '+file.replace(/\.java$/,'')):match[1];
+  const template=file.endsWith('.java')&&match[0]==='main'?match[1].replace('class Main','class '+file.slice(file.lastIndexOf('/')+1).replace(/\.java$/,'')):match[1];
   const snippet=template.replaceAll('\n','\n'+indent);
   const from=start-prefix.length;
   return {label:match[0], text:text.slice(0,from)+snippet.replace('¦','')+text.slice(end), caret:from+snippet.indexOf('¦')};

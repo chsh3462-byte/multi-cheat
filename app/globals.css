@@ -48,3 +48,5 @@
 .runtime-scene{width:100%;height:100%;position:absolute;inset:0}.runtime-preview,.terminal-content pre,.inspector-content pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:12px;color:#c5e0e6}.viewer-empty,.expanded-preview{position:relative;overflow:auto}.terminal-content p{padding:0 12px}.editor-watermark{pointer-events:none}.editor-body:has(textarea:not(:placeholder-shown)) .editor-watermark{display:none}
 
 .template-preview{border:1px solid var(--border);border-radius:5px;background:#0d1722;padding:12px;max-height:180px;overflow:auto}.template-preview strong{font-size:12px;color:var(--accent)}.template-preview pre{font:12px/1.6 Consolas,monospace;white-space:pre;margin:8px 0 0}.dialog form>small{color:var(--muted);line-height:1.6}
+
+.breadcrumb .file-actions{margin-left:auto;display:flex;gap:3px;padding-right:8px}.file-actions button{padding:4px;color:#8ca9bf}.file-actions button:hover{color:#ffaaaa}

@@ -1,3 +1,4 @@
+import {prepareJavaProject} from './runtime-project';
 export type RunEvent = {type:'output'|'input'|'error'|'done'|'progress'; value:string};
 const javaBinaries=['compiler.wasm','compiler.wasm-deobfuscator.wasm','compile-classlib-teavm.bin','runtime-classlib-teavm.bin'];
 // User programs run in a worker owned by a sandboxed, opaque-origin iframe.
@@ -9,11 +10,11 @@ onmessage=({source,data})=>{
   if(data.type==='stdin'){worker?.postMessage(data);return}
   if(data.type!=='launch'||worker)return;
   const url=URL.createObjectURL(new Blob([data.script],{type:'text/javascript'}));
-  worker=new Worker(url);
+  worker=new Worker(url,{type:data.python?'module':'classic'});
   worker.onerror=e=>parent.postMessage({type:'error',value:e.message||'실행 오류'},'*');
   worker.onmessage=({data:msg})=>{
     if(data.java){
-      if(msg.type==='initialized')worker.postMessage(data.job);
+      if(msg.type==='initialized'){parent.postMessage({type:'progress',value:'Java 컴파일 및 실행 중'},'*');worker.postMessage(data.job);}
       if(msg.type==='init-error')parent.postMessage({type:'error',value:String(msg.error)},'*');
       if(msg.type==='result'){
         if(msg.stdout)parent.postMessage({type:'output',value:msg.stdout},'*');
@@ -21,7 +22,7 @@ onmessage=({source,data})=>{
       }
     }else parent.postMessage(msg,'*');
   };
-  worker.postMessage(data.java?{cmd:'init',baseUrl:'https://engine.invalid/',assets:data.assets}:data.job);
+  worker.postMessage(data.java?{cmd:'init',baseUrl:'https://engine.invalid/',assets:data.assets}:{...data.job,assets:data.assets});
 };
 parent.postMessage({type:'bridge-ready'},'*');
 </script>`;
@@ -52,18 +53,19 @@ export function runCode(entry:string,files:Record<string,string>,input:string,on
   function finish(type:'done'|'error',value:string){stop();onEvent({type,value});}
   async function launch(){
     const java=entry.endsWith('.java'), python=entry.endsWith('.py');
-    const sources=java?['/engines/java/worker-java.js']:python?['/engines/skulpt.min.js','/engines/skulpt-stdlib.js','/editor-worker.js']:/\.(c|cpp)$/.test(entry)?['/engines/cpp.js','/editor-worker.js']:['/engines/modules.js','/editor-worker.js'];
+    onEvent({type:'progress',value:python?'Python 엔진 준비 중':java?'Java 엔진 준비 중':'실행 엔진 준비 중'});
+    const sources=java?['/engines/java/worker-java.js']:python?['/engines/python/pyodide.js','/engines/python/factory.js','/python-worker.js']:/\.(c|cpp|h|hpp)$/.test(entry)?['/engines/project.js','/engines/cpp.js','/editor-worker.js']:['/engines/modules.js','/editor-worker.js'];
     const script=(await Promise.all(sources.map(async url=>(await resource(url,abort.signal)).text()))).join('\n;\n')+(java?javaLoader:'');
-    const assets=java?Object.fromEntries(await Promise.all(javaBinaries.map(async name=>[name,await(await resource('/engines/java/teavm/'+name,abort.signal)).arrayBuffer()]))):{};
+    const assets=java?Object.fromEntries(await Promise.all(javaBinaries.map(async name=>[name,await(await resource('/engines/java/teavm/'+name,abort.signal)).arrayBuffer()]))):python?Object.fromEntries(await Promise.all(['pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'].map(async name=>[name,await(await resource('/engines/python/'+name,abort.signal)).arrayBuffer()]))):{};
     if(closed)return;
-    const job=java?{cmd:'run',source:Object.fromEntries(Object.entries(files).filter(([name])=>name.endsWith('.java'))),mainClass:((files[entry].match(/^\s*package\s+([\w.]+)\s*;/m)?.[1]??'')+'.'+entry.replace(/\.java$/,'')).replace(/^\./,''),input}:{type:'start',files,entry,input};
-    frame.contentWindow?.postMessage({type:'launch',script,java,job,assets},'*');
+    const job=java?{cmd:'run',...prepareJavaProject(entry,files),input}:{type:'start',files,entry,input};
+    frame.contentWindow?.postMessage({type:'launch',script,java,python,job,assets},'*');
   }
   function receive(event:MessageEvent){
     if(closed||event.source!==frame.contentWindow||!event.data)return;
     const {type,value}=event.data;
     if(type==='bridge-ready'){void launch().catch(e=>{if(!closed)finish('error',String(e))});return;}
-    if(!['output','error','done','input'].includes(type))return;
+    if(!['output','error','done','input','progress'].includes(type))return;
     if(++count>1300){finish('error','출력 한도를 초과했습니다.');return;}
     const text=String(value??'').slice(0,64000);
     if(type==='done'||type==='error'){finish(type,text);return;}

@@ -23,8 +23,8 @@ onmessage = async ({data}) => {
           return source;
         }});
       await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('__main__',false,files[entry],true));
-    } else if (/\.(c|cpp)$/.test(entry)) {
-      const exit=JSCPP.run(files[entry],data.input||'',{stdio:{write:output},maxTimeout:10000});
+    } else if (/\.(c|cpp|h|hpp)$/.test(entry)) {
+      const exit=JSCPP.run(RuntimeProject.prepareCProject(entry,files),data.input||'',{stdio:{write:output},maxTimeout:10000});
       if(exit)throw Error('종료 코드 '+exit);
     } else {
       const format=v=>typeof v==='string'?v:JSON.stringify(v)??String(v);

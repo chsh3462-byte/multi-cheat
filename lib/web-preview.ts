@@ -1,6 +1,8 @@
+import {normalizePath,directory} from './runtime-project';
 // Parse into an inert template. Only the sandboxed preview renders the result.
 export function webPreview(entry:string, files:Record<string,string>) {
-  const htmlName=entry.endsWith('.html')?entry:('index.html' in files?'index.html':Object.keys(files).find(name=>name.endsWith('.html')));
+  const sibling=directory(entry)+'index.html';
+  const htmlName=entry.endsWith('.html')?entry:(sibling in files?sibling:Object.keys(files).find(name=>name.endsWith('.html')&&directory(name)===directory(entry))??('index.html' in files?'index.html':Object.keys(files).find(name=>name.endsWith('.html'))));
   const template=document.createElement('template');
   template.innerHTML=htmlName?files[htmlName]:'<main><h1>CSS 미리보기</h1><p>본문 텍스트</p><button>버튼</button></main>';
   for(const el of template.content.querySelectorAll('base,meta[http-equiv],script,iframe,object,embed'))el.remove();
@@ -11,7 +13,7 @@ export function webPreview(entry:string, files:Record<string,string>) {
     return link;
   }
   for(const link of template.content.querySelectorAll('link[rel~="stylesheet"]')){
-    const name=(link.getAttribute('href')??'').replace(/^\.\//,'');
+    let name='';try{name=normalizePath(directory(htmlName??'')+(link.getAttribute('href')??''))}catch{link.remove();continue}
     if(name.endsWith('.css')&&Object.hasOwn(files,name)){linked.add(name);link.replaceWith(stylesheet(name))}
     else link.remove();
   }

@@ -39,7 +39,7 @@ Python 또는 JavaScript에서 `scene` + Tab을 누르면 작은 사각형의 �
 
 ## 여러 파일과 새 언어
 
-- **Python**. 같은 방에 `helper.py`를 추가해 함수나 클래스를 정의하고, `main.py`에서 `from helper import Answer`처럼 불러옵니다. 브라우저용 Skulpt가 제공하는 표준 모듈을 사용할 수 있습니다.
+- **Python**. 같은 방에 `helper.py`를 추가해 함수나 클래스를 정의하고, `main.py`에서 `from helper import Answer`처럼 불러옵니다. CPython/Pyodide에 포함된 기본 표준 모듈과 폴더형 패키지를 사용할 수 있습니다.
 - **JavaScript**. `helper.js`에서 `export const answer = () => 42;`를 작성하고, `main.js`에서 `import {answer} from './helper.js'; console.log(answer());`를 실행합니다. 로컬 파일의 정적 import/export와 기존 require를 지원합니다.
 - **Java**. 클래스마다 파일을 추가하고 실행할 `main` 메서드가 있는 파일에서 Ctrl+Enter를 누릅니다. 방의 모든 `.java` 파일을 함께 컴파일합니다. 패키지명을 지정한 클래스는 import로 참조할 수 있습니다.
 - **HTML/CSS**. `index.html`에서 `html` + Tab으로 기본 문서를 만들고 `style.css`를 추가합니다. 실행하면 두 파일을 합친 화면이 뷰어에 나타납니다. 스크립트와 외부 리소스는 차단되며, CSS 파일만 실행해도 기본 예시 요소로 스타일을 확인합니다.
@@ -55,3 +55,15 @@ Python 또는 JavaScript에서 `scene` + Tab을 누르면 작은 사각형의 �
 ## 새 파일 기본 틀
 
 File 또는 +에서 파일 종류를 고르고 이름을 입력합니다. 확장자를 생략하면 선택한 종류로 생성합니다. `기본 틀 포함`을 끄면 빈 파일로 생성합니다. Java의 `Runner.java`는 `public class Runner`와 빈 `main`을 만듭니다. Java 파일명은 유효한 클래스 이름이어야 합니다. HTML 기본 틀에는 style.css 연결이 포함되며, CSS 파일이 없을 때만 새로 만듭니다. Java·HTML/CSS·C/C++ 새 워크스페이스에도 같은 기본 틀이 적용되며 기존 방에는 소급 적용하지 않습니다.
+
+## 패키지·헤더 실행, 삭제, 새로고침
+
+파일명에 `pkg/helper.py`, `demo/Main.java`, `include/helper.h`처럼 폴더 경로를 입력할 수 있습니다. Python은 CPython/Pyodide의 기본 표준 라이브러리와 프로젝트 내 모듈·상대 import를 실행합니다. 외부 pip 패키지는 자동 설치하지 않습니다. Python 입력은 지원 브라우저에서 터미널로 대화형 전달되며, 지원하지 않으면 실행 전에 `stdin 값`을 입력합니다. 여러 줄은 `stdin 첫줄\n둘째줄`로 준비합니다.
+
+Java는 package 선언과 import를 컴파일하고 현재 파일에 main이 없으면 프로젝트의 유일한 main을 사용합니다. 브라우저 TeaVM 런타임의 클래스 라이브러리 범위이며 외부 JAR/Maven 패키지는 포함하지 않습니다. 현재 엔진의 가상 파일 제약 때문에 패키지가 달라도 Java 파일명은 서로 달라야 합니다.
+
+C/C++는 JSCPP 기반으로 stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h 및 기본 C++ iostream/iomanip 등을 지원합니다. 로컬 헤더와 main이 없는 동종 소스 파일을 결합합니다. 완전한 네이티브 컴파일러나 전체 STL을 제공하지 않으며 지원하지 않는 시스템 헤더에는 명시적 오류가 표시됩니다. C/Java 표준 입력도 `stdin` 명령으로 먼저 준비합니다.
+
+파일 경로 오른쪽 휴지통을 누르고 삭제를 확인합니다. 옆의 되돌리기 버튼으로 최근 삭제한 파일을 복원할 수 있습니다. 복원은 현재 워크스페이스 세션에서 제공되며 같은 이름의 새 파일을 덮어쓰지 않습니다. 마지막 파일을 삭제하면 빈 에디터가 되며 +로 새 파일을 만들 수 있습니다. 공유 방 삭제는 다른 참가자에게도 반영됩니다.
+
+뷰어의 원형 화살표는 현재 코드를 다시 실행합니다. 옆 휴지통은 미리보기·출력만 지우고 소스는 남깁니다. HTML/CSS 미리보기 새로고침은 새 프레임을 만듭니다.

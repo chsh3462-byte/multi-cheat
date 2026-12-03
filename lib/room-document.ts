@@ -21,10 +21,11 @@ export function decode(value: string) {
   return Uint8Array.from(atob(value), c => c.charCodeAt(0));
 }
 export function readFiles(doc: Y.Doc) {
-  return Object.fromEntries(Array.from(doc.getMap<boolean>('files').keys(), name => [name, doc.getText(name).toString()]));
+  return Object.fromEntries(Array.from(doc.getMap<boolean>('files').entries()).filter(([,visible])=>visible).map(([name])=>[name,doc.getText(name).toString()]));
 }
 // Apply the changed range to a shared text, keeping independent edits mergeable.
-export function editFile(doc: Y.Doc, name: string, next: string) {
+export function editFile(doc: Y.Doc, name: string, next: string, create=false) {
+  if(doc.getMap<boolean>('files').get(name)===false&&!create)return;
   const text = doc.getText(name);
   const previous = text.toString();
   let start = 0, oldEnd = previous.length, newEnd = next.length;
@@ -34,8 +35,10 @@ export function editFile(doc: Y.Doc, name: string, next: string) {
   if (oldEnd < previous.length && /[\uDC00-\uDFFF]/.test(previous[oldEnd])) { oldEnd++; newEnd++; }
   doc.transact(() => {
     const files = doc.getMap<boolean>('files');
-    if (!files.has(name)) files.set(name, true);
+    if (!files.has(name)||create) files.set(name, true);
     if (oldEnd > start) text.delete(start, oldEnd-start);
     if (newEnd > start) text.insert(start, next.slice(start, newEnd));
   });
 }
+export function deleteFile(doc:Y.Doc,name:string){if(doc.getMap<boolean>('files').has(name))doc.getMap<boolean>('files').set(name,false)}
+export function restoreFile(doc:Y.Doc,name:string){if(doc.getMap<boolean>('files').has(name))doc.getMap<boolean>('files').set(name,true)}
