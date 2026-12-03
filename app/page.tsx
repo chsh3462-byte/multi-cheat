@@ -13,7 +13,8 @@ import {useStudio} from '../hooks/use-studio';
 import {useRoomTools} from '../hooks/use-room-tools';
 import {FrameView} from '../components/frame-view';
 import {GitHubFile} from '../components/github-file';
-import * as Y from 'yjs';
+import {trackRemoteSelection,type EditorSelection} from '../lib/editor-selection';
+import {fileTypes,fileTemplate,initialFiles,validFilename,type FileType} from '../lib/file-templates';
 const languages:Language[]=Object.keys(filenames) as Language[];
 const languageMark:Record<Language,string>={Python:'Py',Java:'J',JavaScript:'JS','HTML/CSS':'Web',C:'C','C++':'C++'};
 const storageKey='multi-cheat-ui-workspaces-v1';
@@ -29,6 +30,7 @@ export default function HomePage(){
  const [room,setRoom]=useState<Workspace|null>(null),[roomName,setRoomName]=useState(''),[mode,setMode]=useState('협업 워크스페이스'),[joinCode,setJoinCode]=useState('');
  const [modal,setModal]=useState(''),[notice,setNotice]=useState(''),[error,setError]=useState(''),[role,setRole]=useState('편집');
  const [files,setFiles]=useState<Record<string,string>>({'main.py':''}),[active,setActive]=useState('main.py'),[newFile,setNewFile]=useState('');
+ const [fileType,setFileType]=useState<FileType>('py'),[withTemplate,setWithTemplate]=useState(true);
  const [bottomTab,setBottomTab]=useState('TERMINAL'),[stateTab,setStateTab]=useState('INSPECTOR'),[auto,setAuto]=useState(false),[hitboxes,setHitboxes]=useState(false),[speed,setSpeed]=useState(1),[slot,setSlot]=useState('1');
  const [sidebar,setSidebar]=useState(true),[search,setSearch]=useState(''),[showSearch,setShowSearch]=useState(false),[dragging,setDragging]=useState(false),[draft,setDraft]=useState(''),[copied,setCopied]=useState(false);
  const session=useRef<RoomSession|null>(null), opening=useRef(false);
@@ -48,14 +50,14 @@ export default function HomePage(){
  const projectInput=auto?JSON.stringify(files):'';
  const runLatest=useRef(()=>{});runLatest.current=()=>studio.run(active,files);
  useEffect(()=>{if(!auto||!scope||!content.trim())return;const timer=setTimeout(()=>runLatest.current(),750);return ()=>clearTimeout(timer)},[auto,scope,content,active,projectInput]);
- const selection=useRef<{file:string;start:Y.RelativePosition;end:Y.RelativePosition;direction:'forward'|'backward'|'none'}|null>(null);
+ const selection=useRef<EditorSelection|null>(null);
  useLayoutEffect(()=>{
    const range=selection.current, current=session.current;
    selection.current=null;
    if(!range || !current || range.file!==active || document.activeElement!==editor.current)return;
-   const start=Y.createAbsolutePositionFromRelativePosition(range.start,current.doc);
-   const end=Y.createAbsolutePositionFromRelativePosition(range.end,current.doc);
-   if(start&&end)editor.current?.setSelectionRange(start.index,end.index,range.direction);
+   const field=editor.current!;
+   field.setSelectionRange(range.start,range.end,range.direction);
+   field.scrollTop=range.scrollTop;field.scrollLeft=range.scrollLeft;
  },[files,active]);
  useEffect(()=>{
    const guard=(event:BeforeUnloadEvent)=>{if(session.current?.dirty){event.preventDefault();event.returnValue=''}};
@@ -69,7 +71,7 @@ export default function HomePage(){
  useEffect(()=>{if(!intro)return;const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const timer=setTimeout(()=>setIntro(false),reduced?150:2600);return()=>clearTimeout(timer)},[intro]);
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(timer)},[notice]);
  useEffect(()=>{if(modal){previousFocus.current=document.activeElement as HTMLElement;dialog.current?.showModal()}else{dialog.current?.close();previousFocus.current?.focus()}},[modal]);
- function openModal(value:string){setError('');setModal(value)}
+ function openModal(value:string){setError('');if(value==='file'){const ext=active.split('.').pop() as FileType;setFileType(fileTypes.includes(ext)?ext:'py');setNewFile('');setWithTemplate(true)}setModal(value)}
  function remember(ws:Workspace){const next=[ws,...recent.filter(x=>x.id!==ws.id)].slice(0,6);setRecent(next);try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{}}
  function safeToLeave(){
    if(!session.current?.dirty)return true;
@@ -84,15 +86,13 @@ export default function HomePage(){
    if(snapshot){
      const current=new RoomSession(snapshot,()=>setFiles(readFiles(current.doc)),setSyncStatus);
      session.current=current;setFiles(readFiles(current.doc));
-     current.doc.on('beforeTransaction',(transaction:Y.Transaction)=>{
+     trackRemoteSelection(current.doc,()=>{
        const field=editor.current;
-       if(transaction.origin!=='server'||!field||document.activeElement!==field)return;
+       if(!field||document.activeElement!==field)return null;
        const name=field.dataset.file!;
-       const text=current.doc.getText(name);
-       selection.current={file:name,start:Y.createRelativePositionFromTypeIndex(text,field.selectionStart),
-         end:Y.createRelativePositionFromTypeIndex(text,field.selectionEnd),direction:field.selectionDirection};
-     });
-   }else if(room?.id!==ws.id||room.language!==ws.language){setFiles({[filenames[ws.language]]:''})}
+       return {file:name,start:field.selectionStart,end:field.selectionEnd,direction:field.selectionDirection,scrollTop:field.scrollTop,scrollLeft:field.scrollLeft};
+     },range=>{selection.current=range});
+   }else if(room?.id!==ws.id||room.language!==ws.language){setFiles(initialFiles(filenames[ws.language],locale))}
    setActive(filenames[ws.language]);setRoom(ws);setLanguage(ws.language);setRole('편집');setScreen('ide');
    setSidebar(window.innerWidth>900);setModal('');setError('');setAuto(false);setDraft('');remember(ws);
  }
@@ -104,7 +104,7 @@ export default function HomePage(){
    finally{opening.current=false;setConnecting(false)}
  }
  function createWorkspace(){
-   if(mode===sharedMode){void connect('',{action:'create',name:roomName.trim(),language});return}
+   if(mode===sharedMode){void connect('',{action:'create',name:roomName.trim(),language,locale});return}
    if(safeToLeave())openWorkspace({id:'LOCAL-'+crypto.randomUUID().slice(0,6),name:roomName.trim()||'Untitled workspace',mode,language});
  }
  function joinWorkspace(code=joinCode){
@@ -120,12 +120,13 @@ export default function HomePage(){
  }
  function changeLanguage(value:Language){
    const name=filenames[value];
-   if(!(name in files)){if(role!=='편집')return;writeFile(name,'')}
+   if(!(name in files)){if(role!=='편집')return;for(const [file,body] of Object.entries(initialFiles(name,locale)))if(!(file in files))writeFile(file,body)}
    setLanguage(value);setActive(name);
  }
  async function copyCode(){if(!room||!session.current)return;try{await navigator.clipboard.writeText(room.id);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setNotice('복사할 방 코드: '+room.id)}}
  function execute(){setBottomTab('TERMINAL');studio.run(active,files)}
- function addFile(){const name=newFile.trim();if(!/^[a-zA-Z0-9_-]+\.(py|java|js|mjs|html|css|c|cpp|h|hpp|json|txt)$/.test(name)||name in files){setError('지원하는 확장자와 중복되지 않는 파일명을 입력하세요.');return}if(role!=='편집')return;writeFile(name,'');setActive(name);if(!/\.(txt|json)$/.test(name))setLanguage(sourceLanguage(name));setNewFile('');setModal('')}
+ const proposedFile=newFile.trim().includes('.')?newFile.trim():newFile.trim()+'.'+fileType;
+ function addFile(){const name=proposedFile;if(!validFilename(name)||name in files){setError(name.endsWith('.java')?'Java 파일명은 유효한 클래스 이름이어야 하며 중복될 수 없습니다.':'지원하는 확장자와 중복되지 않는 파일명을 입력하세요.');return}if(role!=='편집')return;writeFile(name,withTemplate?fileTemplate(name,locale):'');if(withTemplate&&name.endsWith('.html')&&!('style.css' in files))writeFile('style.css','');setActive(name);if(!/\.(txt|json)$/.test(name))setLanguage(sourceLanguage(name));setNewFile('');setModal('')}
  function sourceLanguage(name:string):Language{
    const ext=name.split('.').pop()??'';
    const types:Record<string,Language>={py:'Python',java:'Java',html:'HTML/CSS',css:'HTML/CSS',c:'C',h:'C',cpp:'C++',hpp:'C++'};
@@ -144,7 +145,7 @@ export default function HomePage(){
  <div className="orbit-card code-orbit"><div className="orbit-card-top"><FileCode2 size={15}/><span>코드 패널</span><span className="orbit-status"/></div><div className="orbit-filename"><span className={'language-mark '+language.toLowerCase()}>{languageMark[language]}</span>{filenames[language]}<span className="orbit-caret"/></div><div className="orbit-lines"><i/><i/><i/></div></div>
  <div className="orbit-card preview-orbit"><div className="orbit-card-top"><Monitor size={15}/><span>프리뷰 패널</span></div><div className="orbit-preview"><Box size={26} strokeWidth={1}/><span>코드 실행 대기 중</span></div></div>
  <div className="portal-coordinate coordinate-top">NULLBIT STUDIO / 001</div><div className="portal-coordinate coordinate-bottom"><span className="tiny-square"/>탐색 준비 완료</div><div className="portal-caption"><MousePointer2 size={14}/>로고 주변을 움직여 보세요</div></div></section>
- <section className="launch-settings"><div className="preset-panel"><div className="section-label"><CodeIcon/><h2>언어 프리셋</h2><span>빈 파일로 시작</span></div><div className="presets">{languages.map(l=><button key={l} aria-pressed={language===l} className={language===l?'selected':''} onClick={()=>setLanguage(l)}><span className={'language-mark '+l.toLowerCase()}>{languageMark[l]}</span><span>{l}<small>{filenames[l]}</small></span>{language===l&&<Check size={15}/>}</button>)}</div></div>
+ <section className="launch-settings"><div className="preset-panel"><div className="section-label"><CodeIcon/><h2>언어 프리셋</h2><span>언어별 기본 틀</span></div><div className="presets">{languages.map(l=><button key={l} aria-pressed={language===l} className={language===l?'selected':''} onClick={()=>setLanguage(l)}><span className={'language-mark '+l.toLowerCase()}>{languageMark[l]}</span><span>{l}<small>{filenames[l]}</small></span>{language===l&&<Check size={15}/>}</button>)}</div></div>
  <form className="join-panel" onSubmit={e=>{e.preventDefault();setError('');joinWorkspace()}}><div className="section-label"><Link2 size={17}/><h2>방 코드로 입장</h2></div><div className="join-input"><input aria-label="방 코드" placeholder="MC-…" value={joinCode} onChange={e=>{setJoinCode(e.target.value);setError('')}} maxLength={64}/><button disabled={connecting} className="secondary" type="submit">{connecting?'연결 중':'입장'}</button></div><small>공유받은 방 코드를 입력하세요.</small>{!modal&&error&&<p className="field-error" role="alert">{error}</p>}</form></section>
  <section className="recent-section"><div className="section-label"><Folder size={17}/><h2>최근 워크스페이스</h2><span>이 브라우저</span></div>{recent.length?<div className="recent-grid">{recent.map(ws=><button className="workspace-card" key={ws.id} disabled={connecting} onClick={()=>ws.mode===sharedMode?joinWorkspace(ws.id):openWorkspace(ws)}><span className="workspace-card-icon"><Folder size={23}/></span><span><strong data-no-i18n={!['Untitled workspace','코드로 연 워크스페이스'].includes(ws.name)}>{ws.name}</strong><small>{ws.language} · {ws.id}</small></span><ChevronRight size={17}/></button>)}</div>:<div className="recent-empty"><Folder size={27} strokeWidth={1.2}/><div><strong>아직 열어본 워크스페이스가 없습니다</strong><p>새 방을 만들거나 에디터를 열면 여기에 표시됩니다.</p></div><span className="empty-outline">EMPTY</span></div>}</section>
  </div><footer className="launcher-footer"><span><span className="tiny-square"/> NULLBIT STUDIO</span><span>빈 화면에서 시작되는 가능성.</span><button onClick={()=>setIntro(true)}>로고 다시 보기</button></footer>
@@ -186,7 +187,7 @@ export default function HomePage(){
  </>}
  <dialog ref={dialog} aria-label="워크스페이스 설정 창" className={'dialog '+(modal==='preview'?'wide-dialog':'')} onCancel={()=>setModal('')} onClick={e=>{if(e.target===e.currentTarget)setModal('')}}><div className="dialog-shell"><button className="dialog-close" aria-label="닫기" onClick={()=>setModal('')}><X size={19}/></button>
  {modal==='create'&&<><span className="eyebrow">NEW WORKSPACE</span><h2>새 방 만들기</h2><p>방 이름과 작업 모드를 정해 주세요.</p><form onSubmit={e=>{e.preventDefault();createWorkspace()}}><label>방 이름<input autoFocus aria-label="방 이름" placeholder="Untitled workspace" maxLength={40} value={roomName} onChange={e=>setRoomName(e.target.value)}/></label><label>작업 모드<select aria-label="방 모드" value={mode} onChange={e=>setMode(e.target.value)}><option>협업 워크스페이스</option><option>개인 워크스페이스</option></select></label><label>언어 프리셋<select aria-label="새 방 언어" value={language} onChange={e=>setLanguage(e.target.value as Language)}>{languages.map(l=><option key={l}>{l}</option>)}</select></label><div className="info-box">협업 방에서는 코드를 함께 편집합니다. 개인 방은 이 브라우저에서 열립니다.</div>{error&&<p className="field-error" role="alert">{error}</p>}<button disabled={connecting} className="primary full">{connecting?'연결 중':'워크스페이스 만들기'}</button></form></>}
- {modal==='file'&&<><span className="eyebrow">PROJECT FILE</span><h2>빈 파일 추가</h2><p>코드가 없는 새 파일을 만듭니다.</p><form onSubmit={e=>{e.preventDefault();addFile()}}><label>파일 이름<input autoFocus value={newFile} aria-label="새 파일 이름" placeholder="utils.py" onChange={e=>setNewFile(e.target.value)}/></label>{error&&<p className="field-error" role="alert">{error}</p>}<button className="primary full">파일 만들기</button></form></>}
+ {modal==='file'&&<><span className="eyebrow">PROJECT FILE</span><h2>새 파일 만들기</h2><p>파일 종류와 기본 틀을 선택하세요. 기존 파일은 변경하지 않습니다.</p><form onSubmit={e=>{e.preventDefault();addFile()}}><label>파일 종류<select aria-label="파일 종류" value={fileType} onChange={e=>{const ext=e.target.value as FileType;setFileType(ext);setNewFile(name=>name.includes('.')?name.slice(0,name.lastIndexOf('.'))+'.'+ext:name);setError('')}}>{fileTypes.map(ext=><option key={ext} value={ext}>.{ext}</option>)}</select></label><label>파일 이름<input autoFocus value={newFile} aria-label="새 파일 이름" placeholder={fileType==='java'?'App.java':'untitled.'+fileType} onChange={e=>{const name=e.target.value;setNewFile(name);const ext=name.split('.').pop() as FileType;if(fileTypes.includes(ext))setFileType(ext);setError('')}}/></label><label className="setting-row">기본 틀 포함<input aria-label="기본 틀 포함" type="checkbox" checked={withTemplate} onChange={e=>setWithTemplate(e.target.checked)}/></label><small>Java는 파일명과 같은 클래스 및 main 메서드를 만듭니다.</small>{newFile.trim()&&<div className="template-preview"><strong data-no-i18n>{proposedFile}</strong><pre data-no-i18n>{withTemplate&&validFilename(proposedFile)?fileTemplate(proposedFile,locale):''}</pre></div>}{error&&<p className="field-error" role="alert">{error}</p>}<button className="primary full">파일 만들기</button></form></>}
  {modal==='github'&&<><span className="eyebrow">SOURCE CONTROL</span><h2>GitHub 연동</h2><GitHubFile file={active} code={content} editable={role==='편집'} load={v=>writeFile(active,v)}/><a className="secondary full" href="https://github.com/chsh3462-byte/multi-cheat" target="_blank" rel="noreferrer">multi cheat 소스 저장소 열기</a></>}
  {modal==='view'&&<><span className="eyebrow">WORKSPACE SETTINGS</span><h2>화면 설정</h2><p>작업 화면의 표시 옵션을 조절하세요.</p><label className="setting-row">파일 탐색기<input type="checkbox" checked={sidebar} onChange={e=>setSidebar(e.target.checked)}/></label><label className="setting-row">히트박스 표시<input type="checkbox" checked={hitboxes} onChange={e=>setHitboxes(e.target.checked)}/></label><label className="setting-row">자동 반영<input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/></label><button className="secondary full" onClick={goHome}><Home size={16}/>시작 화면으로</button></>}
  {modal==='help'&&<><span className="eyebrow">GETTING STARTED</span><h2>워크스페이스 둘러보기</h2><p>방 코드를 공유하고 같은 파일을 열어 함께 편집하세요.</p><ul className="help-list"><li>File 메뉴에서 빈 파일을 추가하고 에디터에 입력할 수 있습니다.</li><li>하단 탭과 인스펙터 탭을 눌러 패널을 전환하세요.</li><li>pri, log, sout 등 코드 앞부분을 입력하고 Tab으로 완성하세요. Ctrl + Enter로 실행합니다.</li><li>상단 시작 화면 버튼으로 런처에 돌아갈 수 있습니다.</li></ul></>}

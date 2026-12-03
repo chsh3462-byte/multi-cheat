@@ -1,6 +1,7 @@
 import {env} from 'cloudflare:workers';
 import * as Y from 'yjs';
-import {codePattern, decode, encode, filenames, invalidCode, missingRoom, roomLimit, sharedMode, type Language, type RoomSnapshot} from '../../../lib/room-document';
+import {codePattern, decode, encode, filenames, invalidCode, missingRoom, roomLimit, sharedMode, editFile, type Language, type RoomSnapshot} from '../../../lib/room-document';
+import {initialFiles} from '../../../lib/file-templates';
 
 const json = (value: unknown, status = 200) => Response.json(value, {status, headers: {'Cache-Control': 'no-store'}});
 const maxState = 900_000;
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     const id = 'MC-' + crypto.randomUUID().replaceAll('-', '').slice(0,20).toUpperCase();
     const workspace = {id, name: input.name.trim() || 'Untitled workspace', mode: sharedMode, language: input.language as Language};
     const doc = new Y.Doc();
-    doc.getMap('files').set(filenames[workspace.language], true);
+    for(const [name,body] of Object.entries(initialFiles(filenames[workspace.language],input.locale)))editFile(doc,name,body);
     const saved = {workspace, update: encode(Y.encodeStateAsUpdate(doc))};
     await database().prepare('INSERT INTO rooms(id,payload,revision,controller,lease,updated) VALUES(?,?,0,?,0,?)')
       .bind(key(id), JSON.stringify(saved), '', Date.now()).run();
