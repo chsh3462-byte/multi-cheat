@@ -52,11 +52,11 @@ export function runCode(entry:string,files:Record<string,string>,input:string,on
   function finish(type:'done'|'error',value:string){stop();onEvent({type,value});}
   async function launch(){
     const java=entry.endsWith('.java'), python=entry.endsWith('.py');
-    const sources=java?['/engines/java/worker-java.js']:python?['/engines/skulpt.min.js','/engines/skulpt-stdlib.js','/editor-worker.js']:['/editor-worker.js'];
+    const sources=java?['/engines/java/worker-java.js']:python?['/engines/skulpt.min.js','/engines/skulpt-stdlib.js','/editor-worker.js']:/\.(c|cpp)$/.test(entry)?['/engines/cpp.js','/editor-worker.js']:['/engines/modules.js','/editor-worker.js'];
     const script=(await Promise.all(sources.map(async url=>(await resource(url,abort.signal)).text()))).join('\n;\n')+(java?javaLoader:'');
     const assets=java?Object.fromEntries(await Promise.all(javaBinaries.map(async name=>[name,await(await resource('/engines/java/teavm/'+name,abort.signal)).arrayBuffer()]))):{};
     if(closed)return;
-    const job=java?{cmd:'run',source:files[entry],mainClass:entry.replace(/\.java$/,''),input}:{type:'start',files,entry};
+    const job=java?{cmd:'run',source:Object.fromEntries(Object.entries(files).filter(([name])=>name.endsWith('.java'))),mainClass:((files[entry].match(/^\s*package\s+([\w.]+)\s*;/m)?.[1]??'')+'.'+entry.replace(/\.java$/,'')).replace(/^\./,''),input}:{type:'start',files,entry,input};
     frame.contentWindow?.postMessage({type:'launch',script,java,job,assets},'*');
   }
   function receive(event:MessageEvent){

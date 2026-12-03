@@ -13,6 +13,7 @@ for (const file of ['skulpt.min.js','skulpt-stdlib.js']) {
 }
 cpSync(resource('../node_modules/skulpt/LICENSE'), resource('../public/engines/skulpt-LICENSE'));
 cpSync(resource('../node_modules/@live-codes/java-wasm/dist/'), resource('../public/engines/java/'), {recursive:true});
+await import('./prepare-language-engines.mjs');
 const managedLinux = readExecutionProfile() === "managed-linux";
 
 if (managedLinux && command === "build") {

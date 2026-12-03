@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {runCode} from '../lib/run-code';
+import {webPreview} from '../lib/web-preview';
 export type Entity={x:number;y:number;w:number;h:number;color:string;name:string};
-export type Frame={entities:Entity[]; output:string};
+export type Frame={entities:Entity[]; output:string; html?:string};
 const blank:Frame={entities:[],output:''};
 export function useStudio(scope:string, speed:number) {
   const engine=useRef<ReturnType<typeof runCode>|null>(null);
@@ -25,7 +26,10 @@ export function useStudio(scope:string, speed:number) {
   },[playing,index,frames.length,speed]);
   const run=useCallback((entry:string,files:Record<string,string>)=>{
     reset();
-    if(!/\.(js|py|java)$/.test(entry)||!files[entry]?.trim()){setStatus('실행할 코드를 입력하세요.');return}
+    if(/\.(html|css)$/.test(entry)){
+      setFrames([{entities:[],output:entry,html:webPreview(entry,files)}]);setStatus('미리보기 완료');mark(entry+' · 미리보기');return;
+    }
+    if(!/\.(js|mjs|py|java|c|cpp)$/.test(entry)||!files[entry]?.trim()){setStatus('실행할 코드를 입력하세요.');return}
     setStatus('실행 중');mark(entry+' · 실행 시작');
     const start=performance.now();let pending='',received=0;
     function record(line:string){

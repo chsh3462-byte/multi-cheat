@@ -2,7 +2,7 @@
 
 ## 둘이서 첫 파일 편집하기
 
-1. 방장은 [사이트](https://multi-cheat.chsh3462.chatgpt.site/)에서 **새 방 만들기**를 선택합니다. 방 이름을 입력하고 **협업 워크스페이스**와 Python, Java, JavaScript 중 하나를 고릅니다.
+1. 방장은 [사이트](https://multi-cheat.chsh3462.chatgpt.site/)에서 **새 방 만들기**를 선택합니다. 방 이름을 입력하고 **협업 워크스페이스**와 Python, Java, JavaScript, HTML/CSS, C, C++ 중 하나를 고릅니다.
 2. **워크스페이스 만들기**를 누르면 해당 언어의 기본 파일이 열립니다. 상단 **방 코드 복사** 버튼을 눌러 참가자에게 보냅니다. 방 코드를 가진 사람은 그 방에 들어와 코드를 편집할 수 있습니다.
 3. 참가자는 사이트 첫 화면의 **방 코드로 입장**에 코드를 붙여 넣고 **입장**을 누릅니다. 소문자와 앞뒤 공백은 자동으로 정리됩니다.
 4. 양쪽에서 같은 파일을 열고 한 줄씩 입력해 보세요. 예를 들어 Python 방에서 한 사람이 `# 첫 줄`을 쓰고 다른 사람이 다음 줄에 `# 둘째 줄`을 쓰면 양쪽에 두 줄이 보입니다. 실행 버튼이나 별도의 저장 버튼을 누를 필요가 없습니다.
@@ -36,3 +36,12 @@
 Python에서 `pri`, JavaScript에서 `log`, Java에서 `sout`를 입력하고 **Tab**을 누르면 출력문과 괄호가 들어갑니다. 괄호 안에 값을 쓰고 **Ctrl+Enter**로 실행하세요. 후보가 없으면 Tab은 공백 네 칸을 넣습니다. Java는 빈 `Main.java`에서 `main` + Tab으로 시작하세요. Java 실행기는 WebAssembly GC를 지원하는 브라우저가 필요합니다.
 
 Python 또는 JavaScript에서 `scene` + Tab을 누르면 작은 사각형의 위치를 바꾸는 예제가 들어갑니다. 실행 후 타임라인에서 장면을 골라 히트박스와 JSON을 볼 수 있습니다. 퀵 세이브와 롤백은 선택한 미리보기 프레임을 이 브라우저에 저장하고 복원합니다. 터미널의 `help`로 명령을 확인하세요.
+
+## 여러 파일과 새 언어
+
+- **Python**. 같은 방에 `helper.py`를 추가해 함수나 클래스를 정의하고, `main.py`에서 `from helper import Answer`처럼 불러옵니다. 브라우저용 Skulpt가 제공하는 표준 모듈을 사용할 수 있습니다.
+- **JavaScript**. `helper.js`에서 `export const answer = () => 42;`를 작성하고, `main.js`에서 `import {answer} from './helper.js'; console.log(answer());`를 실행합니다. 로컬 파일의 정적 import/export와 기존 require를 지원합니다.
+- **Java**. 클래스마다 파일을 추가하고 실행할 `main` 메서드가 있는 파일에서 Ctrl+Enter를 누릅니다. 방의 모든 `.java` 파일을 함께 컴파일합니다. 패키지명을 지정한 클래스는 import로 참조할 수 있습니다.
+- **HTML/CSS**. `index.html`에서 `html` + Tab으로 기본 문서를 만들고 `style.css`를 추가합니다. 실행하면 두 파일을 합친 화면이 뷰어에 나타납니다. 스크립트와 외부 리소스는 차단되며, CSS 파일만 실행해도 기본 예시 요소로 스타일을 확인합니다.
+- **C/C++**. `main.c` 또는 `main.cpp`에서 `main` + Tab으로 시작합니다. 기본 함수, 반복문과 `printf`·`cout` 입출력을 지원합니다. 터미널에서 `stdin 값`을 먼저 입력하면 다음 실행에 전달됩니다. JSCPP 기반으로 STL 전반, 여러 번역 단위 링크 및 네이티브 라이브러리는 지원하지 않습니다.
+- **Tab 예시**. Python의 `try`, Java의 `method`, JavaScript의 `async`, CSS의 `flex`를 완성할 수 있습니다. 후보가 없으면 기존 들여쓰기가 적용됩니다.

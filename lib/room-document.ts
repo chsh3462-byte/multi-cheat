@@ -1,10 +1,10 @@
 import * as Y from 'yjs';
 
-export type Language = 'Python' | 'Java' | 'JavaScript';
+export type Language = 'Python' | 'Java' | 'JavaScript' | 'HTML/CSS' | 'C' | 'C++';
 export type Workspace = {id: string; name: string; mode: string; language: Language};
 export type RoomSnapshot = {workspace: Workspace; revision: number; update: string};
 
-export const filenames = {Python: 'main.py', Java: 'Main.java', JavaScript: 'main.js'};
+export const filenames = {Python: 'main.py', Java: 'Main.java', JavaScript: 'main.js', 'HTML/CSS':'index.html', C:'main.c', 'C++':'main.cpp'};
 export const sharedMode = '협업 워크스페이스';
 export const invalidCode = 'MC-로 시작하는 방 코드를 확인하세요.';
 export const missingRoom = '방을 찾을 수 없습니다. 만든 사람에게 방 코드를 다시 확인하세요.';

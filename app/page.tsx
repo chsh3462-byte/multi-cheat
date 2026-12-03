@@ -13,8 +13,8 @@ import {useRoomTools} from '../hooks/use-room-tools';
 import {FrameView} from '../components/frame-view';
 import {GitHubFile} from '../components/github-file';
 import * as Y from 'yjs';
-const languages:Language[]=['Python','Java','JavaScript'];
-const languageMark:Record<Language,string>={Python:'Py',Java:'J',JavaScript:'JS'};
+const languages:Language[]=Object.keys(filenames) as Language[];
+const languageMark:Record<Language,string>={Python:'Py',Java:'J',JavaScript:'JS','HTML/CSS':'Web',C:'C','C++':'C++'};
 const storageKey='multi-cheat-ui-workspaces-v1';
 function Logo({className=''}:{className?:string}){return <img className={'brand-image '+className} src="./brand-logo.png" alt="NULLBIT STUDIO"/>}
 function Empty({icon:Icon=Box,title,detail,compact=false}:{icon?:typeof Box;title:string;detail?:string;compact?:boolean}){return <div className={'empty-state '+(compact?'compact':'')}><span className="empty-icon"><Icon size={compact?22:30} strokeWidth={1.3}/></span><strong>{title}</strong>{detail&&<p>{detail}</p>}</div>}
@@ -37,8 +37,9 @@ export default function HomePage(){
  const [caret,setCaret]=useState(-1);
  const content=files[active]??'';
  const suggestion=role==='편집'&&caret>=0?complete(active,content,caret,caret):null;
+ const projectInput=auto?JSON.stringify(files):'';
  const runLatest=useRef(()=>{});runLatest.current=()=>studio.run(active,files);
- useEffect(()=>{if(!auto||!scope||!content.trim())return;const timer=setTimeout(()=>runLatest.current(),750);return ()=>clearTimeout(timer)},[auto,scope,content,active]);
+ useEffect(()=>{if(!auto||!scope||!content.trim())return;const timer=setTimeout(()=>runLatest.current(),750);return ()=>clearTimeout(timer)},[auto,scope,content,active,projectInput]);
  const selection=useRef<{file:string;start:Y.RelativePosition;end:Y.RelativePosition;direction:'forward'|'backward'|'none'}|null>(null);
  useLayoutEffect(()=>{
    const range=selection.current, current=session.current;
@@ -116,8 +117,12 @@ export default function HomePage(){
  }
  async function copyCode(){if(!room||!session.current)return;try{await navigator.clipboard.writeText(room.id);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setNotice('복사할 방 코드: '+room.id)}}
  function execute(){setBottomTab('TERMINAL');studio.run(active,files)}
- function addFile(){const name=newFile.trim();if(!/^[a-zA-Z0-9_-]+\.(py|java|js|json|txt)$/.test(name)||name in files){setError('중복되지 않는 .py / .java / .js / .json / .txt 파일 이름을 입력하세요.');return}if(role!=='편집')return;writeFile(name,'');setActive(name);setNewFile('');setModal('')}
- function sourceLanguage(name:string){return name.endsWith('.py')?'Python':name.endsWith('.java')?'Java':'JavaScript'}
+ function addFile(){const name=newFile.trim();if(!/^[a-zA-Z0-9_-]+\.(py|java|js|mjs|html|css|c|cpp|h|hpp|json|txt)$/.test(name)||name in files){setError('지원하는 확장자와 중복되지 않는 파일명을 입력하세요.');return}if(role!=='편집')return;writeFile(name,'');setActive(name);if(!/\.(txt|json)$/.test(name))setLanguage(sourceLanguage(name));setNewFile('');setModal('')}
+ function sourceLanguage(name:string):Language{
+   const ext=name.split('.').pop()??'';
+   const types:Record<string,Language>={py:'Python',java:'Java',html:'HTML/CSS',css:'HTML/CSS',c:'C',h:'C',cpp:'C++',hpp:'C++'};
+   return types[ext]??'JavaScript';
+ }
  function pickedAssets(list:FileList|null){if(role==='편집'&&list)void tools.upload(Array.from(list));if(fileInput.current)fileInput.current.value='';setDragging(false)}
  return localizeUI(<main data-locale={locale} data-theme={theme} className={(screen==='start'?'app launch-app':'app ide-app')+(!motion?' motion-paused':'')}> 
  {intro&&<div className="brand-intro" role="status" aria-label="NULLBIT STUDIO 로고 애니메이션"><div className="intro-halo"/><div className="logo-assembly">{[0,1,2,3].map(n=><img key={n} className={'logo-piece piece-'+n} src="./brand-logo.png" alt={n===0?'NULLBIT STUDIO':''}/>)}</div><div className="intro-wordmark">multi cheat<span>A WORKSPACE BY NULLBIT STUDIO</span></div><button className="intro-skip" onClick={()=>setIntro(false)}>건너뛰기</button></div>}
