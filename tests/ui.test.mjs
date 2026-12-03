@@ -1,2 +1,15 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-test('UI-only distribution excludes game samples and execution runtimes',()=>{for(const p of ['public/runtime-worker.js','public/java-runtime.html','lib/examples.ts','lib/render-scene.ts','examples/game.py','examples/Game.java'])assert.equal(fs.existsSync(new URL('../'+p,import.meta.url)),false,p);const page=fs.readFileSync(new URL('../app/page.tsx',import.meta.url),'utf8');assert.doesNotMatch(page,/new Worker|loadPyodide|cheerpj|requestAnimationFrame\(tick|function step\(/);assert.ok(fs.statSync(new URL('../public/brand-logo.png',import.meta.url)).size>0)});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {complete} from '../lib/completions.ts';
+
+test('Tab completes the prefix in each supported language and positions the caret',()=>{
+  for(const [file,prefix,expected] of [['main.py','pri','print()'],['main.js','log','console.log();'],['Main.java','sout','System.out.println();']]){
+    const result=complete(file,prefix,prefix.length,prefix.length);
+    assert.equal(result.text,expected);
+    assert.equal(result.caret,expected.indexOf(')'));
+  }
+});
+test('unmatched text, selections and unsupported files keep normal Tab behavior',()=>{
+  for(const args of [['main.py','xyz',3,3],['a.txt','pri',3,3],['main.py','print',2,2],['main.js','log',0,3]])assert.equal(complete(...args),null);
+  assert.match(complete('main.py','    fo',6,6).text,/\n        pass/);
+});
