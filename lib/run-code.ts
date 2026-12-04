@@ -10,7 +10,8 @@ onmessage=({source,data})=>{
   if(data.type==='stdin'){worker?.postMessage(data);return}
   if(data.type!=='launch'||worker)return;
   const url=URL.createObjectURL(new Blob([data.script],{type:'text/javascript'}));
-  worker=new Worker(url,{type:data.python?'module':'classic'});
+  // The bundled runtimes are classic scripts loaded from an opaque-origin blob.
+  worker=new Worker(url);
   worker.onerror=e=>parent.postMessage({type:'error',value:e.message||'실행 오류'},'*');
   worker.onmessage=({data:msg})=>{
     if(data.java){
@@ -59,7 +60,7 @@ export function runCode(entry:string,files:Record<string,string>,input:string,on
     const assets=java?Object.fromEntries(await Promise.all(javaBinaries.map(async name=>[name,await(await resource('/engines/java/teavm/'+name,abort.signal)).arrayBuffer()]))):python?Object.fromEntries(await Promise.all(['pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'].map(async name=>[name,await(await resource('/engines/python/'+name,abort.signal)).arrayBuffer()]))):{};
     if(closed)return;
     const job=java?{cmd:'run',...prepareJavaProject(entry,files),input}:{type:'start',files,entry,input};
-    frame.contentWindow?.postMessage({type:'launch',script,java,python,job,assets},'*');
+    frame.contentWindow?.postMessage({type:'launch',script,java,job,assets},'*');
   }
   function receive(event:MessageEvent){
     if(closed||event.source!==frame.contentWindow||!event.data)return;
