@@ -28,7 +28,7 @@ export class RoomSession {
   composing = false;
   get dirty() { return this.pending.length > 0; }
 
-  constructor(snapshot: RoomSnapshot, private changed: () => void, private status: (text: string) => void) {
+  constructor(snapshot: RoomSnapshot, private changed: (remote:boolean) => void, private status: (text: string) => void) {
     this.id = snapshot.workspace.id;
     this.revision = snapshot.revision;
     Y.applyUpdate(this.doc, decode(snapshot.update));
@@ -38,7 +38,7 @@ export class RoomSession {
         this.status('저장 중');
         if (!this.busy && this.pending.length === 1) this.schedule(100);
       }
-      this.changed();
+      this.changed(origin === 'server');
     });
     this.status('동기화됨');
     this.schedule(650);

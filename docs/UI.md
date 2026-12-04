@@ -42,7 +42,7 @@ Python 또는 JavaScript에서 `scene` + Tab을 누르면 작은 사각형의 �
 - **Python**. 같은 방에 `helper.py`를 추가해 함수나 클래스를 정의하고, `main.py`에서 `from helper import Answer`처럼 불러옵니다. CPython/Pyodide에 포함된 기본 표준 모듈과 폴더형 패키지를 사용할 수 있습니다.
 - **JavaScript**. `helper.js`에서 `export const answer = () => 42;`를 작성하고, `main.js`에서 `import {answer} from './helper.js'; console.log(answer());`를 실행합니다. 로컬 파일의 정적 import/export와 기존 require를 지원합니다.
 - **Java**. 클래스마다 파일을 추가하고 실행할 `main` 메서드가 있는 파일에서 Ctrl+Enter를 누릅니다. 방의 모든 `.java` 파일을 함께 컴파일합니다. 패키지명을 지정한 클래스는 import로 참조할 수 있습니다.
-- **HTML/CSS**. `index.html`에서 `html` + Tab으로 기본 문서를 만들고 `style.css`를 추가합니다. 실행하면 두 파일을 합친 화면이 뷰어에 나타납니다. 스크립트와 외부 리소스는 차단되며, CSS 파일만 실행해도 기본 예시 요소로 스타일을 확인합니다.
+- **HTML/CSS**. `index.html`에서 `html` + Tab으로 기본 문서를 만들고 `style.css`를 추가합니다. 실행하면 두 파일을 합친 화면이 뷰어에 나타납니다. HTML에서 연결한 방 안의 JavaScript도 실행합니다. CSS 파일만 실행하면 스타일을 확인할 수 있습니다.
 - **C/C++**. `main.c` 또는 `main.cpp`에서 `main` + Tab으로 시작합니다. 기본 함수, 반복문과 `printf`·`cout` 입출력을 지원합니다. 터미널에서 `stdin 값`을 먼저 입력하면 다음 실행에 전달됩니다. JSCPP 기반으로 STL 전반, 여러 번역 단위 링크 및 네이티브 라이브러리는 지원하지 않습니다.
 - **Tab 예시**. Python의 `try`, Java의 `method`, JavaScript의 `async`, CSS의 `flex`를 완성할 수 있습니다. 후보가 없으면 기존 들여쓰기가 적용됩니다.
 
@@ -64,6 +64,27 @@ Java는 package 선언과 import를 컴파일하고 현재 파일에 main이 없
 
 C/C++는 JSCPP 기반으로 stdio.h, stdlib.h, string.h, math.h, ctype.h, time.h 및 기본 C++ iostream/iomanip 등을 지원합니다. 로컬 헤더와 main이 없는 동종 소스 파일을 결합합니다. 완전한 네이티브 컴파일러나 전체 STL을 제공하지 않으며 지원하지 않는 시스템 헤더에는 명시적 오류가 표시됩니다. C/Java 표준 입력도 `stdin` 명령으로 먼저 준비합니다.
 
-파일 경로 오른쪽 휴지통을 누르고 삭제를 확인합니다. 옆의 되돌리기 버튼으로 최근 삭제한 파일을 복원할 수 있습니다. 복원은 현재 워크스페이스 세션에서 제공되며 같은 이름의 새 파일을 덮어쓰지 않습니다. 마지막 파일을 삭제하면 빈 에디터가 되며 +로 새 파일을 만들 수 있습니다. 공유 방 삭제는 다른 참가자에게도 반영됩니다.
+파일 탭이나 탐색기에서 파일명 옆 **×**를 누르고 파일명을 확인한 뒤 **삭제**를 선택합니다. 파일 경로 옆 휴지통으로도 삭제할 수 있습니다. 옆의 되돌리기 버튼으로 최근 삭제한 파일을 복원할 수 있습니다. 복원은 현재 워크스페이스 세션에서 제공되며 같은 이름의 새 파일을 덮어쓰지 않습니다. 마지막 파일을 삭제하면 빈 에디터가 되며 +로 새 파일을 만들 수 있습니다. 공유 방 삭제는 다른 참가자에게도 반영됩니다.
 
 뷰어의 원형 화살표는 현재 코드를 다시 실행합니다. 옆 휴지통은 미리보기·출력만 지우고 소스는 남깁니다. HTML/CSS 미리보기 새로고침은 새 프레임을 만듭니다.
+
+## 버튼에 JavaScript 연결하기
+
+`index.html`에 다음 요소와 스크립트 연결을 넣고, `main.js`에 클릭 이벤트를 작성합니다. 두 파일 중 하나를 열고 **Ctrl+Enter**를 누른 뒤 오른쪽 미리보기에서 버튼을 눌러 보세요.
+
+```html
+<button id="actionBtn">클릭</button>
+<p id="clickCount">클릭 횟수: 0회</p>
+<script src="./main.js"></script>
+```
+
+```js
+const button = document.getElementById('actionBtn');
+const counter = document.getElementById('clickCount');
+let count = 0;
+button.addEventListener('click', () => {
+  counter.textContent = `클릭 횟수: ${++count}회`;
+});
+```
+
+같은 방의 CSS는 `<link rel="stylesheet" href="./style.css">`로 연결합니다. 다시 실행하면 버튼 횟수는 초기화됩니다.

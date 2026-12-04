@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {runCode} from '../lib/run-code';
-import {webPreview} from '../lib/web-preview';
+import {previewPage,webPreview} from '../lib/web-preview';
 export type Entity={x:number;y:number;w:number;h:number;color:string;name:string};
-export type Frame={entities:Entity[]; output:string; html?:string};
+export type Frame={entities:Entity[]; output:string; html?:string; interactive?:boolean};
 const blank:Frame={entities:[],output:''};
 export function useStudio(scope:string, speed:number) {
   const engine=useRef<ReturnType<typeof runCode>|null>(null);
@@ -13,7 +13,7 @@ export function useStudio(scope:string, speed:number) {
   const [elapsed,setElapsed]=useState(0),[slots,setSlots]=useState<Record<string,Frame>>({});
   const [needsInput,setNeedsInput]=useState(false),stdin=useRef('');
   const mark=useCallback((s:string)=>setLogs(prev=>[...prev.slice(-99),s]),[]);
-  const stop=useCallback(()=>{generation.current++;engine.current?.stop();engine.current=null;setNeedsInput(false);setPlaying(false);setStatus('중지');},[]);
+  const stop=useCallback(()=>{generation.current++;engine.current?.stop();engine.current=null;setNeedsInput(false);setPlaying(false);setFrames(prev=>prev.some(frame=>frame.interactive)?[]:prev);setStatus('중지');},[]);
   const reset=useCallback(()=>{stop();setRevision(v=>v+1);setOutput('');setFrames([]);setIndex(0);setElapsed(0);setStatus('대기');},[stop]);
   useEffect(()=>{
     reset();setLogs([]);stdin.current='';
@@ -28,8 +28,9 @@ export function useStudio(scope:string, speed:number) {
   },[playing,index,frames.length,speed]);
   const run=useCallback((entry:string,files:Record<string,string>)=>{
     reset();
-    if(/\.(html|css)$/.test(entry)){
-      setFrames([{entities:[],output:entry,html:webPreview(entry,files)}]);setStatus('미리보기 완료');mark(entry+' · 미리보기');return;
+    const page=previewPage(entry,files);
+    if(page!==undefined){
+      setFrames([{entities:[],output:entry,html:webPreview(entry,files,page),interactive:!entry.endsWith('.css')}]);setStatus('미리보기 완료');mark(entry+' · 미리보기');return;
     }
     if(!/\.(js|mjs|py|java|c|cpp|h|hpp)$/.test(entry)||!files[entry]?.trim()){setStatus('실행할 코드를 입력하세요.');return}
     setStatus('실행 중');mark(entry+' · 실행 시작');
